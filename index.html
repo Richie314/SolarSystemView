@@ -1,0 +1,371 @@
+﻿<!DOCTYPE html>
+<!--Sistema Solare di Riccardo Ciucci 17 Febbraio 2020-->
+<html lang="it" translate="no">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="author" content="Riccardo Ciucci" />
+    <meta name="description" content="Simulazione sistema solare in HTML5" />
+    <title>
+        Sistema Solare
+    </title>
+    <style type="text/css">
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
+            background-image: url("solarsystembackground.svg");
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            border: 2px solid #ffffff;
+        }
+        .bg {
+            background-color: transparent;
+            text-align: center;
+        }
+        .variables, .table {
+            display: inline-block;
+        }
+        .copy {
+            width: 100%;
+            padding: 1% 1% 1% 1%;
+        }
+        .date {
+            display: none;
+            padding: 2% 2% 2% 2%;
+            text-align: center;
+            background-color: #ffffff;
+            color: #000000;
+            border-radius: 12px;
+        }
+        .date input[type=date] {
+            padding: 2% 2% 2% 2%;
+            border: none;
+        }
+        #rvertical {
+            -webkit-appearance: none;
+            height: 700px;
+            width: 25px;
+            border-radius: 5px;
+            background: #d3d3d3;
+            outline: none;
+            -webkit-appearance: slider-vertical;
+            opacity: 0.7;
+            -webkit-transition: .2s;
+            transition: opacity .2s;
+        }
+        #rvertical:hover {
+            background: #e0e0e0;
+        }
+        #canv {
+            min-width: 500px;
+            min-height: 500px;
+            max-width: 1000px;
+            max-height: 1000px;
+            width: auto;
+            height: auto;
+        }
+        .left {
+            text-align: left;
+        }
+        .right {
+            text-align: right;
+        }
+        .dataused {
+            display: inline-block;
+        }
+        .dataused table, .table table {
+            background-color: #000000;
+        }
+        .header {
+            padding-top: 40px;
+            text-align: center;
+            color: #ffffff;
+        }
+        .author {
+            padding-top: 25px;
+            font-size: small;
+        }
+    </style>
+    <script src="solarsystem.js" type="text/javascript" language="JavaScript"></script>
+    <script type="text/javascript" language="JavaScript">
+        var Sun = new Star();
+    </script>
+</head>
+<body>
+    <div class="bg">
+        <div class="solarsystem">
+            <div class="header">
+                <h1>Sistema Solare</h1>
+            </div>
+            <div class="variables">
+                <table>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span>Ingrandimento pianeti:</span>
+                            </td>
+                            <td>
+                                <input type="number" id="scopesize" placeholder="Insersci qui il valore" autocomplete="on" lang="it" min="0" step="20"/>
+                            </td>
+                            <td>
+                                <span>Ingrandimento sistema:</span>
+                            </td>
+                            <td>
+                                <input type="number" id="allscope" placeholder="Inserisci qui il valore" autocomplete="on" min="0.5" max="100" step="0.5"/>
+                                <span> x 10^(-10)</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span>Ingrandimento sole:</span>
+                            </td>
+                            <td>
+                                <input type="number" id="sunsize" placeholder="Insersci qui il valore" autocomplete="on" lang="it" min="0" step="10"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span>Tempo trascorso ad ogni refresh:</span>
+                            </td>
+                            <td>
+                                <input type="number" value="4" id="tval" size="3" title="La pagina aggiorna le posizioni 4 volte al secondo, l&#39;utente pu&ograve; impostare il lasso di tempo che trascorre tra un calcolo e il successivo." min="0" step="2"/>
+                            </td>
+                            <td>
+                                <select id="tunit" style="float: left;">
+                                    <option value="0">[h]</option>
+                                    <option value="1">[giorni]</option>
+                                    <option value="2">[settimane]</option>
+                                    <option value="3">[mesi]</option>
+                                </select>
+                            </td>
+                            <td>
+                                <button type="button" id="timestop" onclick="SolarSystem.timestop()">Ferma il tempo</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <button type="button" onclick="OpenSelectDateDlg()">Vai a data</button>
+                            </td>
+                            <td>
+                                <div class="date" id="datedlg">
+                                    <label>
+                                        Scegli una data
+                                    </label>
+                                    <br />
+                                    <input type="date" lang="it" translate="no" autocomplete="off" size="7" id="datecontrol" />
+                                    <hr />
+                                    <button type="button" onclick="SetDate(document.getElementById('datecontrol').value)">Inserisci</button>
+                                </div>
+                            </td>
+                            <td>
+                                <span>Disegna orbite</span>
+                                <input type="checkbox" title="Disegna orbite" id="draworbits" checked />
+                            </td>
+                            <td>
+                                <span>Pianeti a colori</span>
+                                <input type="checkbox" title="Disegna orbite" id="drawcolors" checked />
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="screen">
+                <table>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <canvas id="canv" width="700" height="700"></canvas>
+                            </td>
+                            <td>
+                                <div class="slidercontainer">
+                                    <input type="range" min="-1.57079632679" max="1.57079632679" step="0.005" id="rvertical" value="0" />
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <hr>
+            <div class="table">
+                <table border>
+                    <tbody>
+                        <tr>
+                            <th>
+                                Nome
+                            </th>
+                            <th>
+                                Posizione X [10^6 km]
+                            </th>
+                            <th>
+                                Posizione Y [10^6 km]
+                            </th>
+                            <th>
+                                Distanza da Sole [10^6 km]
+                            </th>
+                            <th>
+                                Angolo orbita [rad]
+                            </th>
+                        </tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr class="planet"></tr>
+                        <tr>
+                            <td colspan="5">
+                                <button type="button" onclick="SolarSystem.getCopy()" class="copy">Copia valori</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <hr>
+            <div class="dataused">
+                <h3>Valori utilizzati dalla simulazione:</h3>
+                <table border>
+                    <tbody>
+                        <tr>
+                            <th colspan="4">
+                                Durata rivoluzione pianeti [giorni]
+                            </th>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Mercurio: 
+                            </td>
+                            <td class="right">
+                                 88.00
+                            </td>
+                            <td class="left">
+                                Venere: 
+                            </td>
+                            <td class="right">
+                                224.70
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Terra: 
+                            </td>
+                            <td class="right">
+                                 365.25
+                            </td>
+                            <td class="left">
+                                Marte: 
+                            </td>
+                            <td class="right">
+                                687.00
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Giove: 
+                            </td>
+                            <td class="right">
+                                 11.90 x 365
+                            </td>
+                            <td class="left">
+                                Saturno: 
+                            </td>
+                            <td class="right">
+                                29.46 x 365
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Urano: 
+                            </td>
+                            <td class="right">
+                                84.01 x 365
+                            </td>
+                            <td class="left">
+                                Nettuno: 
+                            </td>
+                            <td class="right">
+                                164.80 x 365
+                            </td>
+                        </tr>
+                        <tr>
+                            <th colspan="4">
+                                Semiasse maggiore [m]
+                            </th>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Mercurio: 
+                            </td>
+                            <td class="right">
+                                57.91E+9
+                            </td>
+                            <td class="left">
+                                Venere: 
+                            </td>
+                            <td class="right">
+                                108.21E+9
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Terra: 
+                            </td>
+                            <td class="right">
+                                149.60E+9
+                            </td>
+                            <td class="left">
+                                Marte: 
+                            </td>
+                            <td class="right">
+                                227.00E+9
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Giove: 
+                            </td>
+                            <td class="right">
+                                778.57E+9
+                            </td>
+                            <td class="left">
+                                Saturno: 
+                            </td>
+                            <td class="right">
+                                1433.53E+9
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="left">
+                                Urano: 
+                            </td>
+                            <td class="right">
+                                2872.46E+9
+                            </td>
+                            <td class="left">
+                                Nettuno: 
+                            </td>
+                            <td class="right">
+                                4495.06E+9
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="author">
+                <!--richieinleghorn@gmail.com-->
+                <p>
+                    Simulazione a cura di Riccardo Ciucci
+                </p>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript" language="JavaScript" defer src="solarsystemobject.js"></script>
+    <script type="text/javascript" language="JavaScript" defer src="solarsystemonload.js"></script>
+</body>
+</html>
